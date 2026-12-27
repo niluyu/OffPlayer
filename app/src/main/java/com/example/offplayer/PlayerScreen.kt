@@ -131,6 +131,8 @@ private fun Bars(playing: Boolean, canVisualize: Boolean) {
     val data = remember { FloatArray(BARS) }
     val lastReal = remember { longArrayOf(0L) }
     var levels by remember { mutableStateOf(FloatArray(BARS)) }
+    val horsesOn = LocalHorses.current
+    val horses = remember { HorseShow() }
 
     DisposableEffect(canVisualize, playing) {
         var vis: Visualizer? = null
@@ -157,8 +159,22 @@ private fun Bars(playing: Boolean, canVisualize: Boolean) {
     }
 
     LaunchedEffect(playing) {
+        var last = 0L
+        var lastBeat = 0L
+        var average = 0f
         while (true) withFrameMillis { t ->
             val real = System.currentTimeMillis() - lastReal[0] < 500
+            val dt = if (last == 0L) 0f else ((t - last) / 1000f).coerceAtMost(0.05f)
+            last = t
+            // batida: pico nos graves; sem dados reais, ritmo fixo de 120 BPM
+            val bass = (data[0] + data[1] + data[2] + data[3]) / 4f
+            val since = t - lastBeat
+            val beat = playing && if (real) {
+                (since > 280 && bass > average * 1.12f + 0.02f) || since > 900
+            } else since > 500
+            average = average * 0.9f + bass * 0.1f
+            if (beat) lastBeat = t
+            horses.update(dt, beat, playing)
             levels = FloatArray(BARS) { i ->
                 val target = when {
                     !playing -> 0.03f
@@ -171,8 +187,13 @@ private fun Bars(playing: Boolean, canVisualize: Boolean) {
     }
 
     Canvas(Modifier.fillMaxWidth().height(160.dp)) {
+        val current = levels // lido sempre, para redesenhar a cada quadro
+        if (horsesOn) {
+            horses.draw(this)
+            return@Canvas
+        }
         val step = size.width / BARS
-        levels.forEachIndexed { i, level ->
+        current.forEachIndexed { i, level ->
             val h = (size.height * level).coerceAtLeast(4f)
             drawRoundRect(
                 color, Offset(i * step, size.height - h), Size(step * 0.65f, h),
