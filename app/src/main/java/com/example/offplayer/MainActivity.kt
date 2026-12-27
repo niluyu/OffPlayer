@@ -257,33 +257,3 @@ fun App(player: MediaController?, onTheme: () -> Unit) {
         )
     }
 }
-Count > 0) {
-            Button({ showPlayer = true }, Modifier.fillMaxWidth().padding(12.dp)) { Text("Abrir player") }
-        }
-    }
-
-    newName?.let { name ->
-        AlertDialog(
-            onDismissRequest = { newName = null },
-            title = { Text("Nova subpasta") },
-            text = { OutlinedTextField(name, { newName = it }, singleLine = true) },
-            confirmButton = {
-                TextButton({
-                    if (name.isNotBlank() && tree != null && current != null) {
-                        val ok = runCatching {
-                            DocumentsContract.createDocument(
-                                ctx.contentResolver,
-                                DocumentsContract.buildDocumentUriUsingTree(tree, current),
-                                Document.MIME_TYPE_DIR, name.trim()
-                            )
-                        }.getOrNull() != null
-                        if (!ok) Toast.makeText(ctx, "Não foi possível criar a pasta", Toast.LENGTH_SHORT).show()
-                        reload++
-                    }
-                    newName = null
-                }) { Text("Criar") }
-            },
-            dismissButton = { TextButton({ newName = null }) { Text("Cancelar") } }
-        )
-    }
-}
