@@ -51,7 +51,8 @@ private fun scheme(bg: Long, card: Long, main: Long, accent: Long) = darkColorSc
 private val themes = listOf(
     scheme(0xFF06170F, 0xFF10291C, 0xFF39FF88, 0xFFA7F3C5), // Verde
     scheme(0xFF000000, 0xFF101418, 0xFF8FD3FF, 0xFFCBE9FF), // AMOLED azul
-    scheme(0xFF17100C, 0xFF2A1C14, 0xFFC1121F, 0xFFE0A526)  // Faroeste
+    scheme(0xFF17100C, 0xFF2A1C14, 0xFFC1121F, 0xFFE0A526), // Faroeste
+    scheme(0xFF0D0820, 0xFF1D1240, 0xFFFF2BD6, 0xFF00F0FF)  // Cavalos / Festa
 )
 
 data class Entry(val name: String, val id: String, val isDir: Boolean)
@@ -84,9 +85,11 @@ class MainActivity : ComponentActivity() {
             var theme by remember { mutableIntStateOf(prefs.getInt("theme", 0)) }
             MaterialTheme(colorScheme = themes[theme]) {
                 Surface(Modifier.fillMaxSize()) {
-                    App(controller) {
-                        theme = (theme + 1) % themes.size
-                        prefs.edit().putInt("theme", theme).apply()
+                    CompositionLocalProvider(LocalHorses provides (theme == 3)) {
+                        App(controller) {
+                            theme = (theme + 1) % themes.size
+                            prefs.edit().putInt("theme", theme).apply()
+                        }
                     }
                 }
             }
@@ -225,6 +228,36 @@ fun App(player: MediaController?, onTheme: () -> Unit) {
             }
         }
         if (player != null && player.mediaItemCount > 0) {
+            Button({ showPlayer = true }, Modifier.fillMaxWidth().padding(12.dp)) { Text("Abrir player") }
+        }
+    }
+
+    newName?.let { name ->
+        AlertDialog(
+            onDismissRequest = { newName = null },
+            title = { Text("Nova subpasta") },
+            text = { OutlinedTextField(name, { newName = it }, singleLine = true) },
+            confirmButton = {
+                TextButton({
+                    if (name.isNotBlank() && tree != null && current != null) {
+                        val ok = runCatching {
+                            DocumentsContract.createDocument(
+                                ctx.contentResolver,
+                                DocumentsContract.buildDocumentUriUsingTree(tree, current),
+                                Document.MIME_TYPE_DIR, name.trim()
+                            )
+                        }.getOrNull() != null
+                        if (!ok) Toast.makeText(ctx, "Não foi possível criar a pasta", Toast.LENGTH_SHORT).show()
+                        reload++
+                    }
+                    newName = null
+                }) { Text("Criar") }
+            },
+            dismissButton = { TextButton({ newName = null }) { Text("Cancelar") } }
+        )
+    }
+}
+Count > 0) {
             Button({ showPlayer = true }, Modifier.fillMaxWidth().padding(12.dp)) { Text("Abrir player") }
         }
     }
